@@ -25,7 +25,7 @@ def whisper(audio: str, auth: str):
     path = f'data/{gen_random_name()}.mp3'
     with open(path, 'wb') as file:
         file.write(audio)
-    text = model.transcribe(path)
+    text = model.transcribe(path)['text']
     os.remove(path)
     return text
 
