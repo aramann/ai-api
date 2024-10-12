@@ -20,7 +20,7 @@ def gen_random_name() -> str:
 @app.get("/api/whisper")
 def whisper(audio: str, auth: str):
     if auth != token:
-        return "Invalid auth"
+        return {'status': 'fail'}
     audio = base64.b64decode(audio)
     path = f'data/{gen_random_name()}.mp3'
     with open(path, 'wb') as file:
@@ -28,5 +28,5 @@ def whisper(audio: str, auth: str):
     text = model.transcribe(path)['text']
     print(text)
     os.remove(path)
-    return {'text': text}
+    return {'status': 'ok', 'text': text}
 
