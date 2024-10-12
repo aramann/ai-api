@@ -26,6 +26,7 @@ def whisper(audio: str, auth: str):
     with open(path, 'wb') as file:
         file.write(audio)
     text = model.transcribe(path)['text']
+    print(text)
     os.remove(path)
     return {'text': text}
 
