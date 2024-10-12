@@ -5,6 +5,7 @@ import dotenv
 import os
 import random
 import string
+from pathlib import Path
 
 
 app = FastAPI()
@@ -13,6 +14,8 @@ model = whisper.load_model("turbo", download_root='data/whisper')
 dotenv.load_dotenv()
 
 token = os.getenv('TOKEN')
+
+Path("data/temp").mkdir(parents=True, exist_ok=True)
 
 def gen_random_name() -> str:
     return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
