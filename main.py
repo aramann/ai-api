@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File
 import whisper
 import base64
 import dotenv
@@ -18,13 +18,13 @@ def gen_random_name() -> str:
     return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 
 @app.post("/api/whisper")
-def whisper(audio: str, auth: str):
+def whisper(audio: UploadFile, auth: str):
     if auth != token:
         return {'status': 'fail'}
-    audio = base64.b64decode(audio)
-    path = f'data/{gen_random_name()}.mp3'
-    with open(path, 'wb') as file:
-        file.write(audio)
+    path = f'data/temp/{gen_random_name()}.mp3'
+    with open(path, 'wb') as f:
+        contents = audio.read()
+        f.write(contents)
     text = model.transcribe(path)['text']
     print(text)
     os.remove(path)
