@@ -7,6 +7,13 @@ services:
       - 6970:8000
     volumes:
       - ai-api-data:/app/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [ gpu ]
 
 volumes:
   ai-api-data:
