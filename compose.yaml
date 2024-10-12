@@ -4,4 +4,4 @@ services:
     build:
       context: .
     ports:
-      - 6912:8000
+      - 6970:8000
