@@ -18,7 +18,7 @@ def gen_random_name() -> str:
     return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 
 @app.get("/api/whisper")
-def whisper(audio: str, auth: str):
+def whisper(audio: str, auth: str) -> str:
     if auth != token:
         return "Invalid auth"
     audio = base64.b64decode(audio)
