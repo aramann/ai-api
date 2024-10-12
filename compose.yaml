@@ -1,0 +1,6 @@
+services:
+  ai-api:
+    build:
+      context: .
+    ports:
+      - 6912:8000
