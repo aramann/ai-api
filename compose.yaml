@@ -1,5 +1,6 @@
 services:
   ai-api:
+    container_name: ai-api
     build:
       context: .
     ports:
