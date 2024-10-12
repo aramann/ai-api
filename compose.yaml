@@ -5,3 +5,9 @@ services:
       context: .
     ports:
       - 6970:8000
+    volumes:
+      - ai-api-data:/app/data
+
+volumes:
+  ai-api-data:
+    name: ai-api-data
