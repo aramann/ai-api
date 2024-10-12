@@ -17,7 +17,7 @@ token = os.getenv('TOKEN')
 def gen_random_name() -> str:
     return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 
-@app.get("/api/whisper")
+@app.post("/api/whisper")
 def whisper(audio: str, auth: str):
     if auth != token:
         return {'status': 'fail'}
