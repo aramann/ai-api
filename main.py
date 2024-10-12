@@ -29,7 +29,7 @@ def whisper(audio: UploadFile = File(...),
             authorization: str = Depends(verify_token)):
     path = f'data/temp/{gen_random_name()}.mp3'
     with open(path, 'wb') as f:
-        contents = audio.read()
+        contents = audio.file.read()
         f.write(contents)
     text = model.transcribe(path)['text']
     print(text)
