@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header
 import whisper
 import base64
 import dotenv
@@ -17,10 +17,13 @@ token = os.getenv('TOKEN')
 def gen_random_name() -> str:
     return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 
+def verify_token(authorization: str = Header(None)):
+    if authorization != f"Bearer {token}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
 @app.post("/api/whisper")
-def whisper(audio: UploadFile, auth: str):
-    if auth != token:
-        return {'status': 'fail'}
+def whisper(audio: UploadFile = File(...),
+            authorization: str = Depends(verify_token)):
     path = f'data/temp/{gen_random_name()}.mp3'
     with open(path, 'wb') as f:
         contents = audio.read()
