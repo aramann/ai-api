@@ -9,6 +9,10 @@
 ARG PYTHON_VERSION=3.12.7
 FROM python:${PYTHON_VERSION}-slim as base
 
+COPY cuda_install.sh .
+RUN chmod +x cuda_install.sh
+RUN ./cuda_install.sh
+
 # Prevents Python from writing pyc files.
 ENV PYTHONDONTWRITEBYTECODE=1
 
