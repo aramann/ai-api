@@ -23,6 +23,8 @@ dotenv.load_dotenv()
 token = os.getenv('TOKEN')
 
 Path("data/temp").mkdir(parents=True, exist_ok=True)
+Path("data/whisper").mkdir(parents=True, exist_ok=True)
+Path("data/image_model").mkdir(parents=True, exist_ok=True)
 
 def verify_token(authorization: str = Header(None)):
     if authorization != f"Bearer {token}":

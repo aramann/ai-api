@@ -9,7 +9,7 @@ class ImageAI:
         self.helpers = helpers
 
         self.pipe = AutoPipelineForText2Image.from_pretrained('lykon/dreamshaper-8-lcm', torch_dtype=torch.float16,
-                                                         safety_checker=None)
+                                                         safety_checker=None, cache_dir='data/image_model')
         self.pipe.scheduler = LCMScheduler.from_config(self.pipe.scheduler.config)
         self.pipe = self.pipe.to("cuda")
 
