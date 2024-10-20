@@ -10,7 +10,7 @@ ARG PYTHON_VERSION=3.12.7
 FROM python:${PYTHON_VERSION}-slim as base
 
 COPY cuda_install.sh .
-COPY cuda-repo-ubuntu2404-12-6-local_12.6.2-560.35.03-1_amd64.deb .
+COPY cuda-repo-debian12-12-6-local_12.6.2-560.35.03-1_amd64.deb .
 
 RUN chmod +x cuda_install.sh
 RUN ./cuda_install.sh
