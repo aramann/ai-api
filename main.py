@@ -1,24 +1,28 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header
-import whisper
-import base64
 import dotenv
 import os
-import random
-import string
 from pathlib import Path
+import base64
+
+from modules.ai.audio import Whisper
+from modules.helpers import Helpers
+from modules.ai.image import ImageAI
+import modules.types as custom_types
 
 
 app = FastAPI()
 
-model = whisper.load_model("turbo", download_root='data/whisper')
+helpers = Helpers()
+
+whisper_ai = Whisper()
+image_ai = ImageAI(helpers)
+
+
 dotenv.load_dotenv()
 
 token = os.getenv('TOKEN')
 
 Path("data/temp").mkdir(parents=True, exist_ok=True)
-
-def gen_random_name() -> str:
-    return ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 
 def verify_token(authorization: str = Header(None)):
     if authorization != f"Bearer {token}":
@@ -27,12 +31,20 @@ def verify_token(authorization: str = Header(None)):
 @app.post("/api/whisper")
 def whisper(audio: UploadFile = File(...),
             authorization: str = Depends(verify_token)):
-    path = f'data/temp/{gen_random_name()}.mp3'
+    path = f'data/temp/{helpers.gen_random_name()}.mp3'
     with open(path, 'wb') as f:
         contents = audio.file.read()
         f.write(contents)
-    text = model.transcribe(path)['text']
-    print(text)
+    text = whisper_ai.transcribe(path)
     os.remove(path)
     return {'status': 'ok', 'text': text}
 
+
+@app.post("/api/gen_image")
+def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
+    path = image_ai.generate(request.prompt)
+
+    image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
+
+    os.remove(path)
+    return {'status': 'ok', 'image': image_b64}
