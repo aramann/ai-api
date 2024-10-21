@@ -16,7 +16,7 @@ class ImageAI:
 
     def generate(self, prompt):
         generator = torch.manual_seed(torch.seed())
-        image = self.pipe(prompt, num_inference_steps=15, guidance_scale=2, generator=generator).images[0]
+        image = self.pipe(prompt, num_inference_steps=15, guidance_scale=2, generator=generator, height=1024, width=1024).images[0]
 
         name = f'data/temp/{self.helpers.gen_random_name()}.png'
         image.save(name)
