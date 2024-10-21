@@ -3,6 +3,7 @@ import dotenv
 import os
 from pathlib import Path
 import base64
+import asyncio
 
 from modules.ai.audio import Whisper
 from modules.helpers import Helpers
@@ -11,6 +12,7 @@ import modules.types as custom_types
 
 
 app = FastAPI()
+lock = asyncio.Lock()
 
 helpers = Helpers()
 
@@ -43,10 +45,11 @@ def whisper(audio: UploadFile = File(...),
 
 
 @app.post("/api/gen_image")
-def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
-    path = image_ai.generate(request.prompt)
+async def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
+    async with lock:
+        path = await image_ai.generate(request.prompt)
 
-    image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
+        image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
 
-    os.remove(path)
-    return {'status': 'ok', 'image': image_b64}
+        os.remove(path)
+        return {'status': 'ok', 'image': image_b64}

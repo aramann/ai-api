@@ -19,7 +19,7 @@ class ImageAI:
         self.pipe = self.pipe.to("cuda")
 
 
-    def generate(self, prompt):
+    async def generate(self, prompt):
         negative_prompt = "BadDream"
         generator = torch.manual_seed(torch.seed())
 
