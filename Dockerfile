@@ -6,14 +6,14 @@
 
 # Want to help us make this template better? Share your feedback here: https://forms.gle/ybq9Krt8jtBL3iCk7
 
-ARG PYTHON_VERSION=3.12.7
-FROM python:${PYTHON_VERSION}-slim as base
+FROM nvidia/cuda:12.6.2-base-ubuntu24.04
 
-# Copy the source code into the container.
-COPY . .
-
-RUN chmod +x cuda_install.sh
-RUN ./cuda_install.sh
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-dev && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Prevents Python from writing pyc files.
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -33,6 +33,9 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m pip install -r requirements.txt
 
 RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
+
+# Copy the source code into the container.
+COPY . .
 
 # Expose the port that the application listens on.
 EXPOSE 8000
