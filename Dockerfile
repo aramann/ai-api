@@ -6,12 +6,13 @@
 
 # Want to help us make this template better? Share your feedback here: https://forms.gle/ybq9Krt8jtBL3iCk7
 
-FROM nvidia/cuda:12.6.2-base-ubuntu24.04
+FROM nvidia/cuda:12.6.2-runtime-ubuntu24.04
 
 RUN apt-get update && apt-get install -y \
     python3 \
     python3-pip \
-    python3-dev && \
+    python3-dev \
+    python-is-python3 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -30,7 +31,7 @@ WORKDIR /app
 # into this layer.
 RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=bind,source=requirements.txt,target=requirements.txt \
-    python3 -m pip install -r requirements.txt
+    python -m pip install -r requirements.txt
 
 RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
 
