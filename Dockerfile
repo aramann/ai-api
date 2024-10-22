@@ -9,8 +9,8 @@
 ARG PYTHON_VERSION=3.12.7
 FROM python:${PYTHON_VERSION}-slim as base
 
-COPY cuda_install.sh .
-COPY cuda-repo-debian12-12-6-local_12.6.2-560.35.03-1_amd64.deb .
+# Copy the source code into the container.
+COPY . .
 
 RUN chmod +x cuda_install.sh
 RUN ./cuda_install.sh
@@ -33,9 +33,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m pip install -r requirements.txt
 
 RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
-
-# Copy the source code into the container.
-COPY . .
 
 # Expose the port that the application listens on.
 EXPOSE 8000
