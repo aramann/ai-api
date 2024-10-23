@@ -26,7 +26,6 @@ sd35_ai = SD35(helpers)
 dotenv.load_dotenv()
 
 token = os.getenv('TOKEN')
-huggingface_token = os.getenv('HUGGINGFACE_TOKEN')
 
 Path("data/temp").mkdir(parents=True, exist_ok=True)
 Path("data/models").mkdir(parents=True, exist_ok=True)

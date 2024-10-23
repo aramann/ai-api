@@ -40,7 +40,7 @@ class SD35:
     def __init__(self, helpers: Helpers):
         dotenv.load_dotenv()
         huggingface_token = os.getenv("HUGGINGFACE_KEY")
-        login(token=huggingface_token)
+        login(huggingface_token)
 
         self.helpers = helpers
 
