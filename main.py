@@ -18,8 +18,8 @@ lock = asyncio.Lock()
 helpers = Helpers()
 
 # whisper_ai = Whisper()
-# dreamshaper_ai = DreamShaper(helpers)
-sd35_ai = SD35(helpers)
+dreamshaper_ai = DreamShaper(helpers)
+# sd35_ai = SD35(helpers)
 
 
 
@@ -50,7 +50,7 @@ def verify_token(authorization: str = Header(None)):
 @app.post("/api/gen_image")
 async def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
     async with lock:
-        path = await sd35_ai.generate(request.prompt)
+        path = await dreamshaper_ai.generate(request.prompt)
 
         image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
 
