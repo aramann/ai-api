@@ -1,8 +1,11 @@
+import os
 from diffusers import AutoPipelineForText2Image, LCMScheduler, DEISMultistepScheduler
 from diffusers import BitsAndBytesConfig, SD3Transformer2DModel
 from diffusers import StableDiffusion3Pipeline
 from transformers import T5EncoderModel
 import torch
+from huggingface_hub import login
+import dotenv
 
 from modules.helpers import Helpers
 
@@ -35,6 +38,10 @@ class DreamShaper:
 
 class SD35:
     def __init__(self, helpers: Helpers):
+        dotenv.load_dotenv()
+        huggingface_token = os.getenv("HUGGINGFACE_KEY")
+        login(token=huggingface_token)
+
         self.helpers = helpers
 
         model_id = "stabilityai/stable-diffusion-3.5-large-turbo"
