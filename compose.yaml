@@ -9,6 +9,7 @@ services:
     volumes:
       - ai-api-data:/app/data
     restart: unless-stopped
+    runtime: nvidia
     deploy:
       resources:
         reservations:
