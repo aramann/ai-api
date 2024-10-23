@@ -7,7 +7,8 @@ import asyncio
 
 from modules.ai.audio import Whisper
 from modules.helpers import Helpers
-from modules.ai.image import ImageAI
+from modules.ai.image import DreamShaper
+from modules.ai.image import SD35
 import modules.types as custom_types
 
 
@@ -17,7 +18,9 @@ lock = asyncio.Lock()
 helpers = Helpers()
 
 whisper_ai = Whisper()
-image_ai = ImageAI(helpers)
+# dreamshaper_ai = DreamShaper(helpers)
+sd35_ai = SD35(helpers)
+
 
 
 dotenv.load_dotenv()
@@ -48,7 +51,7 @@ async def whisper(audio: UploadFile = File(...),
 @app.post("/api/gen_image")
 async def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
     async with lock:
-        path = await image_ai.generate(request.prompt)
+        path = await sd35_ai.generate(request.prompt)
 
         image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
 

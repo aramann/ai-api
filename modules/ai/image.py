@@ -1,10 +1,13 @@
 from diffusers import AutoPipelineForText2Image, LCMScheduler, DEISMultistepScheduler
+from diffusers import BitsAndBytesConfig, SD3Transformer2DModel
+from diffusers import StableDiffusion3Pipeline
+from transformers import T5EncoderModel
 import torch
 
 from modules.helpers import Helpers
 
 
-class ImageAI:
+class DreamShaper:
     def __init__(self, helpers: Helpers):
         self.helpers = helpers
 
@@ -24,6 +27,48 @@ class ImageAI:
         generator = torch.manual_seed(torch.seed())
 
         image = self.pipe(prompt, negative_prompt=negative_prompt, num_inference_steps=30, guidance_scale=8, generator=generator).images[0]
+
+        name = f'data/temp/{self.helpers.gen_random_name()}.png'
+        image.save(name)
+
+        return name
+
+
+class SD35:
+    def __init__(self, helpers: Helpers):
+        self.helpers = helpers
+
+        model_id = "stabilityai/stable-diffusion-3.5-large-turbo"
+
+        nf4_config = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16
+        )
+        model_nf4 = SD3Transformer2DModel.from_pretrained(
+            model_id,
+            subfolder="transformer",
+            quantization_config=nf4_config,
+            torch_dtype=torch.bfloat16
+        )
+
+        t5_nf4 = T5EncoderModel.from_pretrained("diffusers/t5-nf4", torch_dtype=torch.bfloat16)
+
+        self.pipeline = StableDiffusion3Pipeline.from_pretrained(
+            model_id,
+            transformer=model_nf4,
+            text_encoder_3=t5_nf4,
+            torch_dtype=torch.bfloat16
+        )
+        self.pipeline.enable_model_cpu_offload()
+
+    async def generate(self, prompt):
+        image = self.pipeline(
+            prompt=prompt,
+            num_inference_steps=4,
+            guidance_scale=0.0,
+            max_sequence_length=512,
+        ).images[0]
 
         name = f'data/temp/{self.helpers.gen_random_name()}.png'
         image.save(name)

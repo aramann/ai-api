@@ -2,8 +2,10 @@ openai-whisper
 python-dotenv~=1.0.1
 fastapi[standard]~=0.115.2
 torch
-diffusers
+diffusers~=0.31.0
 accelerate
 transformers
 torchvision
 torchaudio
+bitsandbytes
+ipywidgets
