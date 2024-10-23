@@ -28,8 +28,8 @@ dotenv.load_dotenv()
 token = os.getenv('TOKEN')
 
 Path("data/temp").mkdir(parents=True, exist_ok=True)
-Path("data/whisper").mkdir(parents=True, exist_ok=True)
-Path("data/image_model").mkdir(parents=True, exist_ok=True)
+Path("data/models").mkdir(parents=True, exist_ok=True)
+
 
 def verify_token(authorization: str = Header(None)):
     if authorization != f"Bearer {token}":
@@ -38,14 +38,13 @@ def verify_token(authorization: str = Header(None)):
 @app.post("/api/whisper")
 async def whisper(audio: UploadFile = File(...),
             authorization: str = Depends(verify_token)):
-    with lock:
-        path = f'data/temp/{helpers.gen_random_name()}.mp3'
-        with open(path, 'wb') as f:
-            contents = audio.file.read()
-            f.write(contents)
-        text = await whisper_ai.transcribe(path)
-        os.remove(path)
-        return {'status': 'ok', 'text': text}
+    path = f'data/temp/{helpers.gen_random_name()}.mp3'
+    with open(path, 'wb') as f:
+        contents = audio.file.read()
+        f.write(contents)
+    text = await whisper_ai.transcribe(path)
+    os.remove(path)
+    return {'status': 'ok', 'text': text}
 
 
 @app.post("/api/gen_image")

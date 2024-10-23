@@ -6,14 +6,15 @@
 
 # Want to help us make this template better? Share your feedback here: https://forms.gle/ybq9Krt8jtBL3iCk7
 
-ARG PYTHON_VERSION=3.12.7
-FROM python:${PYTHON_VERSION}-slim as base
+FROM nvidia/cuda:12.6.2-runtime-ubuntu24.04
 
-COPY cuda_install.sh .
-COPY cuda-repo-debian12-12-6-local_12.6.2-560.35.03-1_amd64.deb .
-
-RUN chmod +x cuda_install.sh
-RUN ./cuda_install.sh
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-dev \
+    python-is-python3 && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Prevents Python from writing pyc files.
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -30,7 +31,9 @@ WORKDIR /app
 # into this layer.
 RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=bind,source=requirements.txt,target=requirements.txt \
-    python -m pip install -r requirements.txt
+    python -m pip install -r requirements.txt --break-system-packages
+
+ENV HF_HOME=/app/data/models
 
 RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
 
