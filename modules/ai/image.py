@@ -13,7 +13,6 @@ class ImageAI:
             torch_dtype=torch.float16,
             variant='fp16',
             safety_checker=None,
-            cache_dir='data/image_model'
         )
         self.pipe.scheduler = DEISMultistepScheduler.from_config(self.pipe.scheduler.config)
         self.pipe = self.pipe.to("cuda")

@@ -33,6 +33,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=bind,source=requirements.txt,target=requirements.txt \
     python -m pip install -r requirements.txt --break-system-packages
 
+ENV HF_HOME=/app/data/models
+
 RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
 
 # Copy the source code into the container.
