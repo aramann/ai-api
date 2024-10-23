@@ -4,7 +4,8 @@ services:
     build:
       context: .
     ports:
-      - 6970:8000
+      - "6970:8000"
+    shm_size: 16g
     volumes:
       - ai-api-data:/app/data
     restart: unless-stopped
