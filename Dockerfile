@@ -12,7 +12,10 @@ RUN apt-get update && apt-get install -y \
     python3 \
     python3-pip \
     python3-dev \
-    python-is-python3 && \
+    python-is-python3 \
+    ffmpeg \
+    libsm6 \
+    libxext6 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -36,8 +39,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 ENV HF_HOME=/app/data/models
 ENV CUDA_DEVICE_MAX_CONNECTIONS=32
 ENV CUDA_LAUNCH_BLOCKING=1
-
-RUN apt-get update && apt-get install ffmpeg libsm6 libxext6  -y
 
 # Copy the source code into the container.
 COPY . .
