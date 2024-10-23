@@ -17,7 +17,7 @@ lock = asyncio.Lock()
 
 helpers = Helpers()
 
-# whisper_ai = Whisper()
+whisper_ai = Whisper()
 dreamshaper_ai = DreamShaper(helpers)
 # sd35_ai = SD35(helpers)
 
@@ -35,16 +35,16 @@ def verify_token(authorization: str = Header(None)):
     if authorization != f"Bearer {token}":
         raise HTTPException(status_code=401, detail="Unauthorized")
 
-# @app.post("/api/whisper")
-# async def whisper(audio: UploadFile = File(...),
-#             authorization: str = Depends(verify_token)):
-#     path = f'data/temp/{helpers.gen_random_name()}.mp3'
-#     with open(path, 'wb') as f:
-#         contents = audio.file.read()
-#         f.write(contents)
-#     text = await whisper_ai.transcribe(path)
-#     os.remove(path)
-#     return {'status': 'ok', 'text': text}
+@app.post("/api/whisper")
+async def whisper(audio: UploadFile = File(...),
+            authorization: str = Depends(verify_token)):
+    path = f'data/temp/{helpers.gen_random_name()}.mp3'
+    with open(path, 'wb') as f:
+        contents = audio.file.read()
+        f.write(contents)
+    text = await whisper_ai.transcribe(path)
+    os.remove(path)
+    return {'status': 'ok', 'text': text}
 
 
 @app.post("/api/gen_image")
