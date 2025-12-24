@@ -1,0 +1,18 @@
+[project]
+name = "ai-api"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "diffusers>=0.36.0",
+    "fastapi>=0.127.0",
+    "openai-whisper>=20250625",
+    "pydantic>=2.12.5",
+    "python-dotenv>=1.2.1",
+    "transformers>=4.57.3",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.1.0",
+]
