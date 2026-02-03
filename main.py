@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header, Form
 import dotenv
 import os
 from pathlib import Path
@@ -45,6 +45,24 @@ async def whisper(audio: UploadFile = File(...),
     text = await whisper_ai.transcribe(path)
     os.remove(path)
     return {'status': 'ok', 'text': text}
+
+
+@app.post("/v1/audio/transcriptions")
+async def transcriptions(
+    file: UploadFile = File(...),
+    model: str = Form(default="whisper-1"),
+    language: str = Form(default=None),
+    authorization: str = Depends(verify_token)
+):
+    path = f'data/temp/{helpers.gen_random_name()}.mp3'
+    with open(path, 'wb') as f:
+        contents = await file.read()
+        f.write(contents)
+
+    text = await whisper_ai.transcribe(path)
+    os.remove(path)
+
+    return {'text': text}
 
 
 @app.post("/api/gen_image")
