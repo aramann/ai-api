@@ -31,7 +31,7 @@ ENV CUDA_LAUNCH_BLOCKING=1
 ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # Fix for PyTorch 2.6+ weights_only default change (needed for pyannote)
-ENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=0
+ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=true
 
 # Enable bytecode compilation
 ENV UV_COMPILE_BYTECODE=1
