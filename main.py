@@ -1,29 +1,29 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header, Form
+from typing import List, Optional
 import dotenv
 import os
 from pathlib import Path
 import base64
 import asyncio
 
-from modules.ai.audio import Whisper
+from modules.ai.audio import WhisperX
 from modules.helpers import Helpers
 from modules.ai.image import DreamShaper
 from modules.ai.image import SD35
 import modules.types as custom_types
 
 
+dotenv.load_dotenv()
+
 app = FastAPI()
 lock = asyncio.Lock()
 
 helpers = Helpers()
 
-whisper_ai = Whisper()
+hf_token = os.getenv('HF_TOKEN')
+whisper_ai = WhisperX(hf_token=hf_token)
 dreamshaper_ai = DreamShaper(helpers)
 # sd35_ai = SD35(helpers)
-
-
-
-dotenv.load_dotenv()
 
 token = os.getenv('TOKEN')
 
@@ -34,6 +34,7 @@ Path("data/models").mkdir(parents=True, exist_ok=True)
 def verify_token(authorization: str = Header(None)):
     if authorization != f"Bearer {token}":
         raise HTTPException(status_code=401, detail="Unauthorized")
+
 
 @app.post("/api/whisper")
 async def whisper(audio: UploadFile = File(...),
@@ -51,7 +52,9 @@ async def whisper(audio: UploadFile = File(...),
 async def transcriptions(
     file: UploadFile = File(...),
     model: str = Form(default="whisper-1"),
-    language: str = Form(default=None),
+    language: Optional[str] = Form(default=None),
+    response_format: str = Form(default="json"),
+    timestamp_granularities: Optional[List[str]] = Form(default=None, alias="timestamp_granularities[]"),
     authorization: str = Depends(verify_token)
 ):
     path = f'data/temp/{helpers.gen_random_name()}.mp3'
@@ -59,10 +62,44 @@ async def transcriptions(
         contents = await file.read()
         f.write(contents)
 
-    text = await whisper_ai.transcribe(path)
-    os.remove(path)
+    try:
+        if response_format == "verbose_json":
+            result = await whisper_ai.transcribe_verbose(
+                path,
+                language=language,
+                timestamp_granularities=timestamp_granularities
+            )
+            return result
+        else:
+            text = await whisper_ai.transcribe(path, language=language)
+            return {'text': text}
+    finally:
+        os.remove(path)
 
-    return {'text': text}
+
+@app.post("/api/whisper/advanced")
+async def whisper_advanced(
+    audio: UploadFile = File(...),
+    language: Optional[str] = Form(default=None),
+    diarize: bool = Form(default=False),
+    num_speakers: Optional[int] = Form(default=None),
+    authorization: str = Depends(verify_token)
+):
+    path = f'data/temp/{helpers.gen_random_name()}.mp3'
+    with open(path, 'wb') as f:
+        contents = await audio.read()
+        f.write(contents)
+
+    try:
+        result = await whisper_ai.transcribe_advanced(
+            path,
+            language=language,
+            diarize=diarize,
+            num_speakers=num_speakers
+        )
+        return result
+    finally:
+        os.remove(path)
 
 
 @app.post("/api/gen_image")
