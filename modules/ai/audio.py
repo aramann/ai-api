@@ -1,17 +1,26 @@
 import whisperx
 import torch
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class WhisperX:
     def __init__(self, hf_token: str = None):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.compute_type = "int8" if self.device == "cuda" else "float32"
+
+        logger.info(f"Loading WhisperX model: large-v3, device={self.device}, compute_type={self.compute_type}")
+
         self.model = whisperx.load_model(
             "large-v3",
             device=self.device,
             compute_type=self.compute_type,
             download_root="data/models"
         )
+
+        logger.info("WhisperX model loaded successfully")
+
         self.hf_token = hf_token
         self.align_models = {}
         self.diarize_model = None
