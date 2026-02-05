@@ -30,6 +30,9 @@ ENV CUDA_DEVICE_MAX_CONNECTIONS=32
 ENV CUDA_LAUNCH_BLOCKING=1
 ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
+# Fix for PyTorch 2.6+ weights_only default change (needed for pyannote)
+ENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=0
+
 # Enable bytecode compilation
 ENV UV_COMPILE_BYTECODE=1
 

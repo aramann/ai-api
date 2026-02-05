@@ -1,9 +1,5 @@
 import whisperx
 import torch
-from omegaconf import DictConfig, ListConfig
-
-# Fix for PyTorch 2.6+ weights_only=True default with pyannote models
-torch.serialization.add_safe_globals([DictConfig, ListConfig])
 
 
 class WhisperX:
