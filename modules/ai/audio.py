@@ -70,8 +70,8 @@ class WhisperX:
         else:
             logger.info(f"Loading diarization model on {target_device}")
         self.diarize_model = Pipeline.from_pretrained(
-            "pyannote/speaker-diarization-3.1",
-            use_auth_token=self.hf_token
+            "pyannote/speaker-diarization-community-1",
+            token=self.hf_token
         ).to(torch.device(target_device))
         self.diarize_device = target_device
         return self.diarize_model
@@ -199,7 +199,7 @@ class WhisperX:
             )
 
         diarize_segments = []
-        for turn, _, speaker in diarize_result.itertracks(yield_label=True):
+        for turn, speaker in diarize_result.exclusive_speaker_diarization:
             diarize_segments.append({
                 "start": turn.start,
                 "end": turn.end,
