@@ -190,12 +190,17 @@ class WhisperX:
 
         return response
 
-    def _run_diarization(self, file_path: str, num_speakers: int = None, prefer_cpu: bool = False) -> list:
-        """Запустить диаризацию с OOM fallback на CPU"""
+    def _run_diarization(self, audio, num_speakers: int = None, prefer_cpu: bool = False) -> list:
+        """Запустить диаризацию с OOM fallback на CPU.
+        audio: numpy array от whisperx.load_audio (mono float32, 16kHz)
+        """
+        waveform = torch.from_numpy(audio).unsqueeze(0)  # (1, samples)
+        audio_input = {"waveform": waveform, "sample_rate": 16000}
+
         try:
             diarize_pipeline = self._get_diarize_model(prefer_cpu=prefer_cpu)
             diarize_result = diarize_pipeline(
-                file_path,
+                audio_input,
                 min_speakers=num_speakers,
                 max_speakers=num_speakers
             )
@@ -206,7 +211,7 @@ class WhisperX:
             _free_vram()
             diarize_pipeline = self._get_diarize_model(prefer_cpu=True)
             diarize_result = diarize_pipeline(
-                file_path,
+                audio_input,
                 min_speakers=num_speakers,
                 max_speakers=num_speakers
             )
@@ -249,7 +254,7 @@ class WhisperX:
 
         if diarize:
             self._unload_model()  # выгрузить whisper/align — освободить VRAM для диаризации
-            diarize_segments = self._run_diarization(file_path, num_speakers)
+            diarize_segments = self._run_diarization(audio, num_speakers)
             # Assign speakers to whisper segments
             for seg in result.get("segments", []):
                 seg_mid = (seg["start"] + seg["end"]) / 2
