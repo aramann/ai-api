@@ -1,6 +1,7 @@
 import whisperx
 import torch
 import gc
+import os
 import logging
 
 logger = logging.getLogger(__name__)
@@ -8,31 +9,43 @@ logger = logging.getLogger(__name__)
 
 def _free_vram():
     """Освободить VRAM между этапами"""
+    gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
-        gc.collect()
 
 
 class WhisperX:
     def __init__(self, hf_token: str = None):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.compute_type = "int8" if self.device == "cuda" else "float32"
-
-        logger.info(f"Loading WhisperX model: large-v3, device={self.device}, compute_type={self.compute_type}")
-
-        self.model = whisperx.load_model(
-            "large-v3",
-            device=self.device,
-            compute_type=self.compute_type,
-            download_root="data/models"
-        )
-
-        logger.info("WhisperX model loaded successfully")
-
+        self.model = None
         self.hf_token = hf_token
         self.align_models = {}
         self.diarize_model = None
-        self.diarize_device = None  # track where diarize model lives
+        self.diarize_device = None
+
+    def _get_model(self):
+        """Lazy load whisper модели"""
+        if self.model is None:
+            logger.info(f"Loading WhisperX model: large-v3, device={self.device}, compute_type={self.compute_type}")
+            self.model = whisperx.load_model(
+                "large-v3",
+                device=self.device,
+                compute_type=self.compute_type,
+                download_root="data/models"
+            )
+            logger.info("WhisperX model loaded successfully")
+        return self.model
+
+    def _unload_model(self):
+        """Выгрузить whisper и align модели для освобождения VRAM"""
+        if self.model is not None:
+            del self.model
+            self.model = None
+        if self.align_models:
+            self.align_models.clear()
+        _free_vram()
+        logger.info("Whisper/align models unloaded, VRAM freed")
 
     def _get_align_model(self, language: str):
         """Получить или загрузить модель выравнивания для языка"""
@@ -64,7 +77,7 @@ class WhisperX:
             _free_vram()
 
         if target_device == "cpu":
-            num_threads = max(4, torch.get_num_threads())
+            num_threads = os.cpu_count() or 4
             torch.set_num_threads(num_threads)
             logger.info(f"Loading diarization model on CPU with {num_threads} threads")
         else:
@@ -93,7 +106,7 @@ class WhisperX:
         while batch_size >= 1:
             try:
                 _free_vram()
-                return self.model.transcribe(audio, batch_size=batch_size, language=language)
+                return self._get_model().transcribe(audio, batch_size=batch_size, language=language)
             except (torch.cuda.OutOfMemoryError, RuntimeError) as e:
                 if "out of memory" not in str(e).lower():
                     raise
@@ -235,7 +248,7 @@ class WhisperX:
                 pass
 
         if diarize:
-            _free_vram()  # освободить VRAM после транскрипции перед диаризацией
+            self._unload_model()  # выгрузить whisper/align — освободить VRAM для диаризации
             diarize_segments = self._run_diarization(file_path, num_speakers)
             # Assign speakers to whisper segments
             for seg in result.get("segments", []):
