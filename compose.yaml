@@ -8,6 +8,7 @@ services:
     shm_size: 16g
     volumes:
       - ai-api-data:/app/data
+      - ai-api-cache:/root/.cache
     restart: unless-stopped
     runtime: nvidia
     deploy:
@@ -21,3 +22,5 @@ services:
 volumes:
   ai-api-data:
     name: ai-api-data
+  ai-api-cache:
+    name: ai-api-cache

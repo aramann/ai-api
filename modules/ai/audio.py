@@ -1,8 +1,16 @@
 import whisperx
 import torch
+import gc
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def _free_vram():
+    """Освободить VRAM между этапами"""
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        gc.collect()
 
 
 class WhisperX:
@@ -24,6 +32,7 @@ class WhisperX:
         self.hf_token = hf_token
         self.align_models = {}
         self.diarize_model = None
+        self.diarize_device = None  # track where diarize model lives
 
     def _get_align_model(self, language: str):
         """Получить или загрузить модель выравнивания для языка"""
@@ -35,21 +44,71 @@ class WhisperX:
             self.align_models[language] = (model, metadata)
         return self.align_models[language]
 
-    def _get_diarize_model(self):
-        """Lazy load модели диаризации"""
-        if self.diarize_model is None:
-            if not self.hf_token:
-                raise ValueError("HF_TOKEN required for speaker diarization")
-            self.diarize_model = whisperx.DiarizationPipeline(
-                use_auth_token=self.hf_token,
-                device=self.device
-            )
+    def _get_diarize_model(self, prefer_cpu: bool = False):
+        """Lazy load модели диаризации с возможностью CPU fallback"""
+        target_device = "cpu" if prefer_cpu else self.device
+
+        # Если модель уже загружена на нужном устройстве
+        if self.diarize_model is not None and self.diarize_device == target_device:
+            return self.diarize_model
+
+        if not self.hf_token:
+            raise ValueError("HF_TOKEN required for speaker diarization")
+
+        from pyannote.audio import Pipeline
+
+        # Если переключаемся на другое устройство — выгрузить старую
+        if self.diarize_model is not None:
+            del self.diarize_model
+            self.diarize_model = None
+            _free_vram()
+
+        if target_device == "cpu":
+            num_threads = max(4, torch.get_num_threads())
+            torch.set_num_threads(num_threads)
+            logger.info(f"Loading diarization model on CPU with {num_threads} threads")
+        else:
+            logger.info(f"Loading diarization model on {target_device}")
+        self.diarize_model = Pipeline.from_pretrained(
+            "pyannote/speaker-diarization-3.1",
+            use_auth_token=self.hf_token
+        ).to(torch.device(target_device))
+        self.diarize_device = target_device
         return self.diarize_model
+
+    def _adaptive_batch_size(self) -> int:
+        """Подобрать batch_size по свободной VRAM"""
+        if not torch.cuda.is_available():
+            return 4
+        free_mb = torch.cuda.mem_get_info()[0] / 1024 / 1024
+        if free_mb > 4000:
+            return 16
+        elif free_mb > 2000:
+            return 8
+        return 4
+
+    def _transcribe_with_retry(self, audio, language: str = None) -> dict:
+        """Транскрипция с OOM retry — уменьшает batch_size при нехватке VRAM"""
+        batch_size = self._adaptive_batch_size()
+        while batch_size >= 1:
+            try:
+                _free_vram()
+                return self.model.transcribe(audio, batch_size=batch_size, language=language)
+            except (torch.cuda.OutOfMemoryError, RuntimeError) as e:
+                if "out of memory" not in str(e).lower():
+                    raise
+                prev = batch_size
+                batch_size = max(1, batch_size // 2) if batch_size > 1 else 0
+                if batch_size == 0:
+                    raise
+                logger.warning(f"CUDA OOM during transcription (batch_size={prev}), retrying with batch_size={batch_size}")
+                _free_vram()
+        raise RuntimeError("Transcription failed: CUDA OOM even with batch_size=1")
 
     async def transcribe(self, file_path: str, language: str = None) -> str:
         """Базовая транскрипция - только текст"""
         audio = whisperx.load_audio(file_path)
-        result = self.model.transcribe(audio, batch_size=16, language=language)
+        result = self._transcribe_with_retry(audio, language=language)
 
         text = " ".join([seg["text"].strip() for seg in result["segments"]])
         return text
@@ -62,7 +121,7 @@ class WhisperX:
     ) -> dict:
         """OpenAI-compatible verbose_json формат"""
         audio = whisperx.load_audio(file_path)
-        result = self.model.transcribe(audio, batch_size=16, language=language)
+        result = self._transcribe_with_retry(audio, language=language)
 
         detected_language = result.get("language", language)
 
@@ -118,6 +177,36 @@ class WhisperX:
 
         return response
 
+    def _run_diarization(self, file_path: str, num_speakers: int = None, prefer_cpu: bool = False) -> list:
+        """Запустить диаризацию с OOM fallback на CPU"""
+        try:
+            diarize_pipeline = self._get_diarize_model(prefer_cpu=prefer_cpu)
+            diarize_result = diarize_pipeline(
+                file_path,
+                min_speakers=num_speakers,
+                max_speakers=num_speakers
+            )
+        except (torch.cuda.OutOfMemoryError, RuntimeError) as e:
+            if prefer_cpu or "out of memory" not in str(e).lower():
+                raise
+            logger.warning(f"CUDA OOM during diarization, falling back to CPU")
+            _free_vram()
+            diarize_pipeline = self._get_diarize_model(prefer_cpu=True)
+            diarize_result = diarize_pipeline(
+                file_path,
+                min_speakers=num_speakers,
+                max_speakers=num_speakers
+            )
+
+        diarize_segments = []
+        for turn, _, speaker in diarize_result.itertracks(yield_label=True):
+            diarize_segments.append({
+                "start": turn.start,
+                "end": turn.end,
+                "speaker": speaker
+            })
+        return diarize_segments
+
     async def transcribe_advanced(
         self,
         file_path: str,
@@ -127,7 +216,7 @@ class WhisperX:
     ) -> dict:
         """Полная транскрипция с alignment и диаризацией"""
         audio = whisperx.load_audio(file_path)
-        result = self.model.transcribe(audio, batch_size=16, language=language)
+        result = self._transcribe_with_retry(audio, language=language)
 
         detected_language = result.get("language", language)
 
@@ -146,13 +235,18 @@ class WhisperX:
                 pass
 
         if diarize:
-            diarize_model = self._get_diarize_model()
-            diarize_segments = diarize_model(
-                audio,
-                min_speakers=num_speakers,
-                max_speakers=num_speakers
-            )
-            result = whisperx.assign_word_speakers(diarize_segments, result)
+            _free_vram()  # освободить VRAM после транскрипции перед диаризацией
+            diarize_segments = self._run_diarization(file_path, num_speakers)
+            # Assign speakers to whisper segments
+            for seg in result.get("segments", []):
+                seg_mid = (seg["start"] + seg["end"]) / 2
+                best_speaker = None
+                for ds in diarize_segments:
+                    if ds["start"] <= seg_mid <= ds["end"]:
+                        best_speaker = ds["speaker"]
+                        break
+                if best_speaker:
+                    seg["speaker"] = best_speaker
 
         segments = []
         for seg in result.get("segments", []):

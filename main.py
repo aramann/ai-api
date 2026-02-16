@@ -1,3 +1,22 @@
+import warnings
+import logging
+
+# Suppress noisy deprecation warnings from torchaudio/pyannote
+warnings.filterwarnings("ignore", message=".*torchaudio.*deprecated.*")
+warnings.filterwarnings("ignore", message=".*MPEG_LAYER_III.*")
+warnings.filterwarnings("ignore", message=".*TensorFloat-32.*")
+warnings.filterwarnings("ignore", message=".*torchaudio.load_with_torchcodec.*")
+warnings.filterwarnings("ignore", message=".*Bad things might happen.*")
+warnings.filterwarnings("ignore", message=".*TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD.*")
+warnings.filterwarnings("ignore", message=".*std\\(\\): degrees of freedom.*")
+# Suppress pyannote/speechbrain noisy loggers
+for _logger_name in [
+    "pyannote.audio.core.model",
+    "speechbrain.utils.torch_audio_backend",
+    "pytorch_lightning.utilities.migration",
+]:
+    logging.getLogger(_logger_name).setLevel(logging.ERROR)
+
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, Header, Form
 from typing import List, Optional
 import dotenv
