@@ -22,7 +22,7 @@ helpers = Helpers()
 
 hf_token = os.getenv('HF_TOKEN')
 whisper_ai = WhisperX(hf_token=hf_token)
-dreamshaper_ai = DreamShaper(helpers)
+# dreamshaper_ai = DreamShaper(helpers)
 # sd35_ai = SD35(helpers)
 
 token = os.getenv('TOKEN')
@@ -102,12 +102,12 @@ async def whisper_advanced(
         os.remove(path)
 
 
-@app.post("/api/gen_image")
-async def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
-    async with lock:
-        path = await dreamshaper_ai.generate(request.prompt)
-
-        image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
-
-        os.remove(path)
-        return {'status': 'ok', 'image': image_b64}
+# @app.post("/api/gen_image")
+# async def generate_image(request: custom_types.ImageGenRequest, authorization: str = Depends(verify_token)):
+#     async with lock:
+#         path = await dreamshaper_ai.generate(request.prompt)
+#
+#         image_b64 = base64.b64encode(open(path, 'rb').read()).decode()
+#
+#         os.remove(path)
+#         return {'status': 'ok', 'image': image_b64}
