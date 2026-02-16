@@ -3,6 +3,7 @@ import torch
 import gc
 import os
 import logging
+from collections import Counter
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,32 @@ class WhisperX:
         self.diarize_device = target_device
         return self.diarize_model
 
+    def _detect_language(self, audio) -> str | None:
+        """Определить язык по нескольким фрагментам длинного аудио (голосование)"""
+        sample_rate = 16000
+        chunk_samples = 30 * sample_rate
+        total = len(audio)
+
+        if total <= chunk_samples * 2:
+            return None  # короткое аудио — пусть whisper определяет штатно
+
+        offsets = [0, total // 2, max(0, total - chunk_samples)]
+        votes = Counter()
+
+        model = self._get_model()
+        for offset in offsets:
+            chunk = audio[offset:offset + chunk_samples]
+            result = model.transcribe(chunk, batch_size=1)
+            lang = result.get("language")
+            if lang:
+                votes[lang] += 1
+
+        if votes:
+            lang = votes.most_common(1)[0][0]
+            logger.info(f"Language detected from {len(offsets)} chunks: {dict(votes)} -> {lang}")
+            return lang
+        return None
+
     def _adaptive_batch_size(self) -> int:
         """Подобрать batch_size по свободной VRAM"""
         if not torch.cuda.is_available():
@@ -121,6 +148,8 @@ class WhisperX:
     async def transcribe(self, file_path: str, language: str = None) -> str:
         """Базовая транскрипция - только текст"""
         audio = whisperx.load_audio(file_path)
+        if language is None:
+            language = self._detect_language(audio)
         result = self._transcribe_with_retry(audio, language=language)
 
         text = " ".join([seg["text"].strip() for seg in result["segments"]])
@@ -134,6 +163,8 @@ class WhisperX:
     ) -> dict:
         """OpenAI-compatible verbose_json формат"""
         audio = whisperx.load_audio(file_path)
+        if language is None:
+            language = self._detect_language(audio)
         result = self._transcribe_with_retry(audio, language=language)
 
         detected_language = result.get("language", language)
@@ -234,6 +265,8 @@ class WhisperX:
     ) -> dict:
         """Полная транскрипция с alignment и диаризацией"""
         audio = whisperx.load_audio(file_path)
+        if language is None:
+            language = self._detect_language(audio)
         result = self._transcribe_with_retry(audio, language=language)
 
         detected_language = result.get("language", language)
