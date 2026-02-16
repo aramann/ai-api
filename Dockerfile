@@ -33,17 +33,8 @@ ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 # Fix for PyTorch 2.6+ weights_only default change (needed for pyannote)
 ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=true
 
-# Enable bytecode compilation
-ENV UV_COMPILE_BYTECODE=1
-
-# Copy from the cache instead of linking since it's a mounted volume
-ENV UV_LINK_MODE=copy
-
-# Omit development dependencies
-ENV UV_NO_DEV=1
-
-# Ensure installed tools can be executed out of the box
-ENV UV_TOOL_BIN_DIR=/usr/local/bin
+# UV envs
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_DEV=1 UV_TOOL_BIN_DIR=/usr/local/bin
 
 WORKDIR /app
 
