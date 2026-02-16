@@ -9,6 +9,7 @@ dependencies = [
     "fastapi[standard]>=0.128.1",
     "whisperx>=3.7.6",
     "pyannote.audio>=4.0.0",
+    "torchcodec>=0.6,<0.8",
     "pydantic>=2.12.5",
     "python-dotenv>=1.2.1",
     "transformers>=4.57.3",
